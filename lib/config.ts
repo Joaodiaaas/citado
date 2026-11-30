@@ -34,4 +34,6 @@ export const config = {
   // "|| 3": se a linha estiver vazia ou com lixo, Number() dá 0 ou NaN, e
   // 0 buscas desligaria a busca na web sem você perceber. Então caímos no 3.
   openaiMaxBuscas: () => Number(process.env.OPENAI_MAX_BUSCAS) || 3,
+  upstashUrl: () => obrigatoria("UPSTASH_REDIS_REST_URL"),
+  upstashToken: () => obrigatoria("UPSTASH_REDIS_REST_TOKEN"),
 };

@@ -10,9 +10,11 @@
   "scripts": {
     "exemplo": "tsx scripts/pergunta.ts --exemplo",
     "pergunta": "tsx scripts/pergunta.ts",
-    "checar": "tsc --noEmit"
+    "checar": "tsc --noEmit",
+    "diagnostico": "tsx scripts/diagnostico.ts"
   },
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "openai": "^7.65.0"
   },
   "devDependencies": {
