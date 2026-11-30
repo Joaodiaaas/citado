@@ -1,0 +1,23 @@
+{
+  "name": "citado",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Citado: mostra se um negócio local aparece nas respostas do ChatGPT e do Gemini",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "exemplo": "tsx scripts/pergunta.ts --exemplo",
+    "pergunta": "tsx scripts/pergunta.ts",
+    "checar": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openai": "^7.65.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

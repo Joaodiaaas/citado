@@ -1,0 +1,21 @@
+# Dependências (o npm install recria)
+node_modules/
+
+# SEGREDOS — nunca vão para o Git
+.env
+.env.local
+.env.*.local
+
+# Respostas salvas pelos scripts (podem ter dados de clientes)
+saidas/*
+!saidas/.gitkeep
+
+# Lixo do sistema e do editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# Next.js (a partir da Semana 3)
+.next/
+.vercel/
