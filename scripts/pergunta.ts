@@ -13,6 +13,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import OpenAI from "openai";
 import { lerRespostaOpenAI, perguntarOpenAI, type Local, type RespostaIA } from "../lib/openai";
+import { foiCitado } from "../lib/citacao";
 import { DOLAR_EM_REAIS } from "../lib/precos";
 
 // ---- Configuração deste teste (exercício 4: mude a cidade) ----
@@ -23,7 +24,11 @@ const PERGUNTA_PADRAO = "Qual o melhor dentista em Lagoa Santa, MG?";
 // [0] é o node, [1] é este arquivo, do [2] em diante são os seus argumentos.
 const argumentos = process.argv.slice(2);
 const modoExemplo = argumentos.includes("--exemplo");
-const pergunta = argumentos.filter((a) => a !== "--exemplo").join(" ") || PERGUNTA_PADRAO;
+const idxNegocio = argumentos.indexOf("--negocio");
+const nomeNegocio = idxNegocio !== -1 ? argumentos[idxNegocio + 1] : null;
+const pergunta = argumentos
+  .filter((a, i) => a !== "--exemplo" && a !== "--negocio" && argumentos[i - 1] !== "--negocio")
+  .join(" ") || PERGUNTA_PADRAO;
 
 try {
   let resumo: RespostaIA;
@@ -41,7 +46,7 @@ try {
     ({ resumo, bruto } = await perguntarOpenAI(pergunta, LOCAL));
   }
 
-  mostrar(resumo);
+  mostrar(resumo, nomeNegocio);
 
   // Salva tudo em saidas/ para você abrir e estudar o JSON com calma.
   await mkdir("saidas", { recursive: true });
@@ -55,11 +60,16 @@ try {
   process.exitCode = 1; // avisa o terminal que deu errado
 }
 
-function mostrar(r: RespostaIA) {
+function mostrar(r: RespostaIA, nomeNegocio: string | null) {
   const linha = "─".repeat(60);
   console.log(linha);
   console.log(r.texto);
   console.log(linha);
+
+  if (nomeNegocio) {
+    const citado = foiCitado(r.texto, nomeNegocio);
+    console.log(`\n🏷️  "${nomeNegocio}" foi citado? ${citado ? "✅ SIM" : "❌ NÃO"}`);
+  }
 
   if (!r.completa) {
     console.log("⚠️  A resposta veio INCOMPLETA (cortada pelo limite de tokens).");
