@@ -12,7 +12,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
           rel="stylesheet"
         />
         <style>{`
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             --lime-bg:  #C9E8A0;
             --border:   #E2E5E0;
             --muted:    #5C6360;
-            --text-body: 'Public Sans', system-ui, sans-serif;
+            --text-body: 'Geist', 'Public Sans', system-ui, sans-serif;
             --text-serif: 'Instrument Serif', Georgia, serif;
           }
 
