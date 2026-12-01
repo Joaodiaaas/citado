@@ -20,7 +20,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@upstash/redis": "^1.41.1",
-    "next": "^15.3.3",
+    "next": "^16.4.6",
     "openai": "^7.65.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
