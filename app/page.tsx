@@ -26,6 +26,12 @@ const CSS = `
     background: var(--lime-bg); padding: 4px 12px; border-radius: 999px;
     white-space: nowrap;
   }
+  .lp-nav-link {
+    font-size: 13px; font-weight: 600; color: #fff;
+    background: var(--primary); padding: 6px 14px; border-radius: 999px;
+    white-space: nowrap; text-decoration: none;
+  }
+  .lp-nav-link:hover { opacity: .88; }
 
   /* ── Hero ── */
   .lp-hero {
@@ -193,12 +199,16 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [erro, setErro] = useState("");
+  const [tokenSalvo, setTokenSalvo] = useState<string | null>(null);
 
   // Se o cliente já tem um relatório salvo, redireciona direto para ele
   useEffect(() => {
     try {
       const token = localStorage.getItem("citado_token");
-      if (token) window.location.href = `/r/${token}`;
+      if (token) {
+        setTokenSalvo(token);
+        window.location.href = `/r/${token}`;
+      }
     } catch { /* localStorage bloqueado em modo privado */ }
   }, []);
 
@@ -241,7 +251,10 @@ export default function Home() {
       {/* ── Nav ── */}
       <nav className="lp-nav">
         <span className="lp-logo">Citado</span>
-        <span className="lp-nav-badge">Grátis na primeira análise</span>
+        {tokenSalvo
+          ? <a href={`/r/${tokenSalvo}`} className="lp-nav-link">Ver meu relatório →</a>
+          : <span className="lp-nav-badge">Grátis na primeira análise</span>
+        }
       </nav>
 
       {/* ── Hero ── */}

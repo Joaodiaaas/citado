@@ -143,6 +143,7 @@ const CSS = `
   /* ── Mobile: sidebar vira tabs no topo ── */
   @media (max-width: 700px) {
     .r-app { flex-direction: column; }
+    .r-main { overflow-x: hidden; }
     .r-sidebar {
       width: 100%; height: auto; position: static;
       border-right: none; border-bottom: 1px solid var(--border);
@@ -151,9 +152,13 @@ const CSS = `
     .r-sidebar-top { display: none; }
     .r-sidebar-footer { display: none; }
     .r-nav { flex-direction: row; padding: 8px 12px; gap: 4px; overflow-x: auto; }
-    .r-nav-item { padding: 8px 14px; white-space: nowrap; font-size: 14px; }
+    .r-nav-item { padding: 8px 14px; white-space: nowrap; font-size: 14px; flex-shrink: 0; }
     .r-topbar { padding: 12px 16px; }
+    .r-topbar-meta { display: none; }
     .r-content { padding: 20px 16px 60px; }
+  }
+  @media (max-width: 480px) {
+    .r-cards { grid-template-columns: 1fr; }
   }
 `;
 

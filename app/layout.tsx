@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Citado",
+  title: "Citado — Seu negócio aparece no ChatGPT?",
+  description: "Descubra se o ChatGPT recomenda seu negócio quando alguém pede indicação. Diagnóstico gratuito em até 2 horas.",
   robots: "noindex",
+  openGraph: {
+    title: "Citado — Seu negócio aparece no ChatGPT?",
+    description: "Descubra se o ChatGPT recomenda seu negócio quando alguém pede indicação. Diagnóstico gratuito em até 2 horas.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

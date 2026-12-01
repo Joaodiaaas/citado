@@ -106,9 +106,13 @@ Regra: `lib/` não sabe nada de terminal nem de página; só recebe dados e devo
 - `npm run checar`: o TypeScript confere os tipos sem rodar nada.
 
 ## Status atual
-- **Semanas 1, 2 e 3 concluídas.** Funcionando: script de 1 pergunta, lote de 10 perguntas, `foiCitado()`, Upstash, página de relatório em Next.js com 4 abas.
-- **Direção visual definida** em DESIGN.md. Redesign da página de relatório em andamento.
-- **Próximo:** Frente A (pesquisa mais profunda: 15–20 perguntas variadas, repetições, posição, concorrentes, nota 0–100) → Frente B (relatório com evidências) → Vercel → primeiro cliente zero.
+- **Semanas 1, 2 e 3 concluídas.** Scripts de pergunta, lote, `foiCitado()`, Upstash e Vercel tudo funcionando.
+- **Landing page** com multi-seções: hero dark-green, stats band, como funciona (3 cards), preview do produto (2 colunas), formulário.
+- **Relatório com sidebar** (Dashboard / Resultados / Melhorias). `app/r/[token]/page.tsx` é Server Component; `RelatorioClient.tsx` é Client Component com `useState` para trocar aba.
+- **Fluxo completo:** formulário → `POST /api/solicitar` → cria registro "aguardando" no Redis → redireciona para `/r/[token]` → página mostra "Análise em andamento" → quando João roda `npm run diagnostico`, o relatório aparece completo.
+- **localStorage** salva o token após envio do formulário; ao voltar ao site o cliente é redirecionado automaticamente. Nav mostra "Ver meu relatório →" se já tem token salvo.
+- **Deploy:** https://citado-mn39.vercel.app · GitHub: Joaodiaaas/citado
+- **Próximo:** abordar primeiros clientes em Lagoa Santa com o diagnóstico grátis.
 
 ## Para depois (NÃO agora)
 - **Landing page** com navbar, hero, como funciona, preços e FAQ honesto. Usar a direção visual do DESIGN.md e linguagem de dono de comércio. Fazer só depois do primeiro cliente zero.
