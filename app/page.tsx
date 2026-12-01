@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 
 const CATEGORIAS = [
   "dentista", "médico", "advogado", "contador", "psicólogo",
@@ -194,6 +194,14 @@ export default function Home() {
   const [enviado, setEnviado] = useState(false);
   const [erro, setErro] = useState("");
 
+  // Se o cliente já tem um relatório salvo, redireciona direto para ele
+  useEffect(() => {
+    try {
+      const token = localStorage.getItem("citado_token");
+      if (token) window.location.href = `/r/${token}`;
+    } catch { /* localStorage bloqueado em modo privado */ }
+  }, []);
+
   function set(campo: string, valor: string) {
     setForm((f) => ({ ...f, [campo]: valor }));
     setErro("");
@@ -214,6 +222,7 @@ export default function Home() {
       });
       const data = await res.json() as { ok?: boolean; token?: string; erro?: string };
       if (res.ok && data.token) {
+        try { localStorage.setItem("citado_token", data.token); } catch { /* ok */ }
         window.location.href = `/r/${data.token}`;
       } else {
         setErro(data.erro ?? "Algo deu errado. Tente de novo.");

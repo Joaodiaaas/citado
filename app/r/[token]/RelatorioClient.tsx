@@ -350,18 +350,28 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             {/* ── Melhorias ── */}
             {aba === "melhorias" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}
             {aba === "melhorias" && !aguardando && (
-              <div className="r-card">
-                <span className="r-label">O que fazer esta semana</span>
-                {ACOES.map((a, i) => (
-                  <div key={i} className="r-action-row">
-                    <div className="r-action-num">{i + 1}</div>
-                    <div>
-                      <div className="r-action-title">{a.titulo}</div>
-                      <div className="r-action-esforco">Esforço: {a.esforco}</div>
-                      <div className="r-action-detalhe">{a.detalhe}</div>
+              <div className="r-stack">
+                <div className="r-card">
+                  <span className="r-label">O que fazer esta semana</span>
+                  {ACOES.map((a, i) => (
+                    <div key={i} className="r-action-row">
+                      <div className="r-action-num">{i + 1}</div>
+                      <div>
+                        <div className="r-action-title">{a.titulo}</div>
+                        <div className="r-action-esforco">Esforço: {a.esforco}</div>
+                        <div className="r-action-detalhe">{a.detalhe}</div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <div style={{ textAlign: "center", paddingTop: 8 }}>
+                  <button
+                    onClick={() => { try { localStorage.removeItem("citado_token"); } catch { /* ok */ } window.location.href = "/"; }}
+                    style={{ background: "none", border: "1px solid var(--border)", borderRadius: 999, padding: "9px 22px", fontSize: 15, color: "var(--muted)", cursor: "pointer", fontFamily: "var(--text-body)" }}
+                  >
+                    Analisar outro negócio
+                  </button>
+                </div>
               </div>
             )}
 
