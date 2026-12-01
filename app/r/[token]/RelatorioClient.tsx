@@ -314,7 +314,7 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             <div className="r-save-title">Salvar acesso</div>
             <div className="r-save-sub">Digite seu WhatsApp para acessar este relatório de qualquer dispositivo.</div>
             {salvoOk ? (
-              <p className="r-save-ok">✓ Salvo! Use citado-nu.vercel.app/login para entrar.</p>
+              <p className="r-save-ok">✓ Salvo! Da próxima vez clique em "Já tenho relatório" na página inicial.</p>
             ) : (
               <form onSubmit={salvarAcesso}>
                 <input

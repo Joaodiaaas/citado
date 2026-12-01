@@ -206,9 +206,30 @@ const CSS = `
     font-size: 13px; font-weight: 600; color: var(--fg);
     background: var(--surface); border: 1px solid var(--border);
     padding: 6px 14px; border-radius: 999px;
-    cursor: pointer; white-space: nowrap;
+    cursor: pointer; white-space: nowrap; font-family: var(--text-body);
   }
   .lp-nav-google:hover { background: var(--border); }
+
+  /* ── Modal de login ── */
+  .lp-login-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .lp-login-modal {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 32px 28px;
+    width: 100%; max-width: 400px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .lp-login-header { display: flex; align-items: center; justify-content: space-between; }
+  .lp-login-titulo { font-family: var(--text-serif); font-size: 24px; font-weight: 700; color: var(--fg); margin: 0; }
+  .lp-login-fechar {
+    background: none; border: none; font-size: 22px; color: var(--muted);
+    cursor: pointer; padding: 0; line-height: 1;
+  }
+  .lp-login-sub { font-size: 15px; color: var(--muted); margin: -8px 0 0; line-height: 1.5; }
+  .lp-login-erro { font-size: 14px; color: #c0392b; margin: -8px 0 0; }
   .lp-sem-relatorio {
     text-align: center; padding: 12px 20px;
     background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px;
@@ -228,6 +249,10 @@ export default function Home() {
   const [erro, setErro] = useState("");
   const [tokenSalvo, setTokenSalvo] = useState<string | null>(null);
   const [semRelatorio, setSemRelatorio] = useState(false);
+  const [loginAberto, setLoginAberto] = useState(false);
+  const [loginContato, setLoginContato] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginErro, setLoginErro] = useState("");
 
   // Se o cliente já tem um relatório salvo, redireciona direto para ele
   useEffect(() => {
@@ -243,6 +268,31 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("sem-relatorio") === "1") setSemRelatorio(true);
   }, []);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!loginContato.trim()) { setLoginErro("Digite seu WhatsApp ou e-mail."); return; }
+    setLoginLoading(true);
+    setLoginErro("");
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contato: loginContato }),
+      });
+      const data = await res.json() as { ok?: boolean; token?: string; erro?: string };
+      if (data.ok && data.token) {
+        try { localStorage.setItem("citado_token", data.token); } catch {}
+        window.location.href = `/r/${data.token}`;
+      } else {
+        setLoginErro(data.erro ?? "Não encontramos seu relatório.");
+      }
+    } catch {
+      setLoginErro("Sem conexão. Tente de novo.");
+    } finally {
+      setLoginLoading(false);
+    }
+  }
 
   function set(campo: string, valor: string) {
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -280,12 +330,43 @@ export default function Home() {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
+      {/* ── Modal de login ── */}
+      {loginAberto && (
+        <div className="lp-login-overlay" onClick={e => { if (e.target === e.currentTarget) setLoginAberto(false); }}>
+          <div className="lp-login-modal">
+            <div className="lp-login-header">
+              <p className="lp-login-titulo">Acessar relatório</p>
+              <button className="lp-login-fechar" onClick={() => setLoginAberto(false)}>×</button>
+            </div>
+            <p className="lp-login-sub">Digite o WhatsApp ou e-mail que você usou no formulário.</p>
+            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div className="lp-field">
+                <label className="lp-label">WhatsApp ou e-mail</label>
+                <input
+                  className="lp-input"
+                  type="text"
+                  placeholder="(31) 99999-9999"
+                  value={loginContato}
+                  onChange={e => { setLoginContato(e.target.value); setLoginErro(""); }}
+                  autoComplete="tel"
+                  autoFocus
+                />
+              </div>
+              {loginErro && <p className="lp-login-erro">{loginErro}</p>}
+              <button className="lp-btn" type="submit" disabled={loginLoading}>
+                {loginLoading ? "Buscando..." : "Ver meu relatório →"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* ── Nav ── */}
       <nav className="lp-nav">
         <span className="lp-logo">Citado</span>
         {tokenSalvo
           ? <a href={`/r/${tokenSalvo}`} className="lp-nav-link">Ver meu relatório →</a>
-          : <a href="/login" className="lp-nav-google">Entrar com Google</a>
+          : <button className="lp-nav-google" onClick={() => setLoginAberto(true)}>Já tenho relatório</button>
         }
       </nav>
 
