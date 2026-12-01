@@ -257,7 +257,7 @@ export default async function Relatorio({ params }: { params: Promise<{ token: s
                 </div>
               </div>
             ))}
-            <button className="r-pill">Quero melhorar minha presença</button>
+            <a href="/" className="r-pill">Analisar outro negócio</a>
           </div>
 
           {/* ── Evolução (1ª medição) ── */}

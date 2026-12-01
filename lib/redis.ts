@@ -55,3 +55,29 @@ export async function buscarDiagnosticos(negocio: string): Promise<Diagnostico[]
   const resultados = await redis().mget<Diagnostico[]>(...chaves);
   return resultados.filter((r): r is Diagnostico => r !== null);
 }
+
+// ── Solicitações de diagnóstico ──────────────────────────────────────────────
+// Quando um comerciante preenche o formulário, salva aqui como "pendente".
+// João roda o diagnóstico pelo terminal e manda o link depois.
+
+export type Solicitacao = {
+  id: string;
+  negocio: string;
+  cidade: string;
+  categoria: string;
+  contato: string; // WhatsApp ou e-mail para mandar o link
+  criadaEm: string;
+};
+
+export async function salvarSolicitacao(s: Solicitacao): Promise<void> {
+  await redis().set(`solicitacao:${s.id}`, s);
+  // Lista ordenada por data para ver as mais recentes
+  await redis().lpush("solicitacoes", s.id);
+}
+
+export async function listarSolicitacoes(limite = 20): Promise<Solicitacao[]> {
+  const ids = await redis().lrange("solicitacoes", 0, limite - 1);
+  if (ids.length === 0) return [];
+  const itens = await redis().mget<Solicitacao[]>(...ids.map((id) => `solicitacao:${id}`));
+  return itens.filter((s): s is Solicitacao => s !== null);
+}
