@@ -93,3 +93,12 @@ export async function listarSolicitacoes(limite = 20): Promise<Solicitacao[]> {
   const itens = await redis().mget<Solicitacao[]>(...ids.map((id) => `solicitacao:${id}`));
   return itens.filter((s): s is Solicitacao => s !== null);
 }
+
+// Vincula um e-mail ao token do relatório para recuperação via Google login
+export async function vincularEmail(email: string, token: string): Promise<void> {
+  await redis().set(`email:${email.toLowerCase().trim()}`, token);
+}
+
+export async function buscarTokenPorEmail(email: string): Promise<string | null> {
+  return redis().get<string>(`email:${email.toLowerCase().trim()}`);
+}

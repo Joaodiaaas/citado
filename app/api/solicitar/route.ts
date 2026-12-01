@@ -4,7 +4,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { salvarSolicitacao, criarPendente } from "../../../lib/redis";
+import { salvarSolicitacao, criarPendente, vincularEmail } from "../../../lib/redis";
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,6 +24,11 @@ export async function POST(req: NextRequest) {
 
     // Cria o relatório pendente e obtém o token único
     const token = await criarPendente(n, c, cat);
+
+    // Se o contato for e-mail, vincula ao token para recuperação via Google login
+    if (contato.includes("@")) {
+      await vincularEmail(contato.trim(), token);
+    }
 
     // Salva também a solicitação para a fila de João
     await salvarSolicitacao({
