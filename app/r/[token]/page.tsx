@@ -21,7 +21,7 @@ const CSS = `
     justify-content: space-between; gap: 16px;
   }
   .r-topbar-logo { font-weight: 700; font-size: 15px; color: var(--primary); letter-spacing: -.02em; flex-shrink: 0; }
-  .r-topbar-meta { font-size: 13px; color: var(--muted); text-align: right; line-height: 1.4; }
+  .r-topbar-meta { font-size: 14px; color: var(--muted); text-align: right; line-height: 1.4; }
 
   .r-wrap { max-width: 760px; margin: 0 auto; padding: 36px 20px 80px; }
 
@@ -55,7 +55,7 @@ const CSS = `
   .r-big { font-family: var(--text-serif); font-size: 52px; line-height: 1; color: var(--primary); font-weight: 400; }
   .r-big sup { font-size: 20px; color: var(--muted); font-family: var(--text-body); font-weight: 400; vertical-align: baseline; margin-left: 2px; }
   .r-nd { font-size: 28px; color: var(--muted); font-family: var(--text-body); line-height: 1.2; padding-top: 8px; }
-  .r-card-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .r-card-sub { font-size: 15px; color: var(--muted); margin-top: 6px; }
 
   .r-bar-row { display: flex; align-items: center; gap: 10px; }
   .r-bar-row + .r-bar-row { margin-top: 10px; }
@@ -63,7 +63,7 @@ const CSS = `
   .r-bar-conc  { font-size: 15px; color: var(--fg); min-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r-bar-track { flex: 1; background: var(--border); border-radius: 3px; height: 7px; overflow: hidden; }
   .r-bar-fill  { height: 100%; background: var(--primary); border-radius: 3px; }
-  .r-bar-pct   { font-size: 13px; font-weight: 600; color: var(--fg); min-width: 36px; text-align: right; }
+  .r-bar-pct   { font-size: 15px; font-weight: 600; color: var(--fg); min-width: 36px; text-align: right; }
 
   .r-site-row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -71,16 +71,16 @@ const CSS = `
   }
   .r-site-row:first-child { padding-top: 0; }
   .r-site-row:last-child  { border-bottom: none; padding-bottom: 0; }
-  .r-site-name { font-size: 15px; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .r-badge-y { font-size: 12px; font-weight: 600; background: var(--lime-bg); color: var(--fg); padding: 3px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
-  .r-badge-n { font-size: 12px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .r-site-name { font-size: 16px; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r-badge-y { font-size: 13px; font-weight: 600; background: var(--lime-bg); color: var(--fg); padding: 3px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+  .r-badge-n { font-size: 13px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
 
   .r-action-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--border); }
   .r-action-row:first-child { padding-top: 0; }
   .r-action-row:last-child  { border-bottom: none; padding-bottom: 0; }
   .r-action-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
-  .r-action-title { font-size: 16px; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
-  .r-action-esforco { font-size: 13px; color: var(--muted); }
+  .r-action-title { font-size: 17px; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+  .r-action-esforco { font-size: 15px; color: var(--muted); }
   .r-pill {
     display: inline-block; margin-top: 20px; background: var(--primary); color: #fff;
     font-size: 15px; font-weight: 600; padding: 11px 26px; border-radius: 999px;
@@ -92,7 +92,7 @@ const CSS = `
 
   .r-footer {
     margin-top: 40px; border-top: 1px solid var(--border); padding-top: 20px;
-    font-size: 13px; color: var(--muted); line-height: 1.5;
+    font-size: 14px; color: var(--muted); line-height: 1.5;
     display: flex; gap: 10px; align-items: flex-start;
   }
   .r-footer svg { flex-shrink: 0; margin-top: 1px; }
@@ -113,13 +113,16 @@ export default async function Relatorio({ params }: { params: Promise<{ token: s
     ? Math.round(comPos.reduce((s, r) => s + r.posicao!, 0) / comPos.length)
     : null;
 
-  // Por categoria
-  const porCat = CATS.map((cat) => {
-    const rows = d.resultados.filter((r) => (r.categoria ?? "geral") === cat);
-    if (rows.length === 0) return null;
-    const c = rows.filter((r) => r.citado).length;
-    return { cat, pct: Math.round((c / rows.length) * 100) };
-  }).filter(Boolean) as { cat: string; pct: number }[];
+  // Por categoria — só mostra se pelo menos 1 resultado tiver categoria explícita
+  const temCategoria = d.resultados.some((r) => r.categoria != null);
+  const porCat = temCategoria
+    ? (CATS.map((cat) => {
+        const rows = d.resultados.filter((r) => r.categoria === cat);
+        if (rows.length === 0) return null;
+        const c = rows.filter((r) => r.citado).length;
+        return { cat, pct: Math.round((c / rows.length) * 100) };
+      }).filter(Boolean) as { cat: string; pct: number }[])
+    : [];
 
   // Concorrentes
   const contConc = new Map<string, number>();
@@ -232,8 +235,8 @@ export default async function Relatorio({ params }: { params: Promise<{ token: s
                     <div key={i} className="r-site-row">
                       <span className="r-site-name">{dom}</span>
                       {citadosDom.has(dom)
-                        ? <span className="r-badge-y">você está aqui</span>
-                        : <span className="r-badge-n">não foi encontrado</span>
+                        ? <span className="r-badge-y">citou você aqui</span>
+                        : <span className="r-badge-n">não citou você</span>
                       }
                     </div>
                   ))}
