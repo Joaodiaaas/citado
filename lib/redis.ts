@@ -8,13 +8,15 @@ import { config } from "./config";
 export type ResultadoPergunta = {
   pergunta: string;
   citado: boolean;
-  posicao: number | null; // null = não citado; 1 = primeiro nome da lista, etc.
-  concorrentes: string[]; // outros negócios mencionados na resposta
+  posicao: number | null;
+  concorrentes: string[];
+  fontes: string[]; // URLs que a IA consultou nesta pergunta
   custo: { dolares: number; reais: number };
 };
 
 export type Diagnostico = {
   id: string;
+  token: string; // token aleatório para o link de compartilhamento
   negocio: string;
   cidade: string;
   categoria: string;
@@ -29,9 +31,16 @@ function redis(): Redis {
 }
 
 export async function salvarDiagnostico(d: Diagnostico): Promise<void> {
-  // Chave no formato "diagnostico:TIMESTAMP:NEGOCIO" para ficar fácil de listar.
   const chave = `diagnostico:${d.criadoEm}:${d.negocio}`;
-  await redis().set(chave, d);
+  // Salva por chave interna E por token para o link de compartilhamento.
+  await Promise.all([
+    redis().set(chave, d),
+    redis().set(`relatorio:${d.token}`, d),
+  ]);
+}
+
+export async function buscarPorToken(token: string): Promise<Diagnostico | null> {
+  return redis().get<Diagnostico>(`relatorio:${token}`);
 }
 
 export async function buscarDiagnosticos(negocio: string): Promise<Diagnostico[]> {

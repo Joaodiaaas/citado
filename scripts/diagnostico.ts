@@ -5,6 +5,7 @@
 // Como usar:
 //   npx tsx scripts/diagnostico.ts --negocio "Clínica Sorriso" --cidade "Lagoa Santa" --categoria "dentista"
 
+import { randomBytes } from "node:crypto";
 import { perguntarOpenAI, type Local } from "../lib/openai";
 import { foiCitado } from "../lib/citacao";
 import { gerarPerguntas, type Negocio } from "../lib/perguntas";
@@ -58,8 +59,9 @@ for (let i = 0; i < perguntas.length; i++) {
     resultados.push({
       pergunta,
       citado,
-      posicao: null, // posição será implementada na Semana 3
-      concorrentes: [], // será implementado na Semana 3
+      posicao: null,
+      concorrentes: [],
+      fontes: resumo.fontes,
       custo: resumo.custo,
     });
 
@@ -72,6 +74,7 @@ for (let i = 0; i < perguntas.length; i++) {
 // ---- Salva no Upstash ----
 const diagnostico: Diagnostico = {
   id: Date.now().toString(),
+  token: randomBytes(16).toString("hex"), // 32 chars, impossível de adivinhar
   negocio: negocio.nome,
   cidade: negocio.cidade,
   categoria: negocio.categoria,
@@ -92,3 +95,5 @@ console.log(`   Citado em ${citados} de ${resultados.length} perguntas (${porcen
 console.log(`   Custo total: ${custoFinal}`);
 console.log(`   Salvo no Upstash ✅`);
 console.log(`${"═".repeat(60)}\n`);
+console.log(`🔗 LINK DO RELATÓRIO:`);
+console.log(`   http://localhost:3000/r/${diagnostico.token}\n`);

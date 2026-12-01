@@ -8,18 +8,26 @@
     "node": ">=20.12"
   },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "exemplo": "tsx scripts/pergunta.ts --exemplo",
     "pergunta": "tsx scripts/pergunta.ts",
     "checar": "tsc --noEmit",
     "diagnostico": "tsx scripts/diagnostico.ts"
   },
   "dependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@upstash/redis": "^1.41.1",
-    "openai": "^7.65.0"
+    "next": "^15.3.3",
+    "openai": "^7.65.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^5.8.3"
   }
 }
