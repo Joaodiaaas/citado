@@ -2,6 +2,7 @@
 
 > Este arquivo é lido pelo Claude Code no começo de toda sessão.
 > Mantenha a seção **Status atual** em dia: é ela que faz uma sessão nova saber onde paramos.
+> **Sempre ler o DESIGN.md antes de mexer em visual.**
 
 ## Quem eu sou e como trabalhar comigo
 
@@ -105,8 +106,10 @@ Regra: `lib/` não sabe nada de terminal nem de página; só recebe dados e devo
 - `npm run checar`: o TypeScript confere os tipos sem rodar nada.
 
 ## Status atual
-- **Semana 1, passo 2 de 4.** Pronto: estrutura, `lib/openai.ts` com busca na web + localização BR + custo, modo exemplo.
-- **Próximo:** exercícios de `aprendizado/semana-1.md` → função `foiCitado()` → Gemini (`lib/gemini.ts`) → comparar as duas IAs na mesma pergunta.
+- **Semanas 1, 2 e 3 concluídas.** Funcionando: script de 1 pergunta, lote de 10 perguntas, `foiCitado()`, Upstash, página de relatório em Next.js com 4 abas.
+- **Direção visual definida** em DESIGN.md. Redesign da página de relatório em andamento.
+- **Próximo:** Frente A (pesquisa mais profunda: 15–20 perguntas variadas, repetições, posição, concorrentes, nota 0–100) → Frente B (relatório com evidências) → Vercel → primeiro cliente zero.
 
 ## Para depois (NÃO agora)
-Modelo Spond (app grátis + taxa por pagamento), "Slash sem banco" (fintech sobre parceiro licenciado com split), Pix Automático como produto, radar de licitações com IA para um nicho, radar da reforma tributária para contadores.
+- **Landing page** com navbar, hero, como funciona, preços e FAQ honesto. Usar a direção visual do DESIGN.md e linguagem de dono de comércio. Fazer só depois do primeiro cliente zero.
+- Modelo Spond (app grátis + taxa por pagamento), "Slash sem banco" (fintech sobre parceiro licenciado com split), Pix Automático como produto, radar de licitações com IA para um nicho, radar da reforma tributária para contadores.

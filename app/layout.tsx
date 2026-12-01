@@ -2,15 +2,48 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Citado",
-  robots: "noindex", // Google não lista estas páginas
+  robots: "noindex",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body style={{ fontFamily: "system-ui, sans-serif", maxWidth: 680, margin: "0 auto", padding: "24px 16px", color: "#1a1a1a" }}>
-        {children}
-      </body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+        <style>{`
+          :root {
+            --bg:       #F7F7F2;
+            --surface:  #FFFFFF;
+            --fg:       #171B18;
+            --primary:  #194D38;
+            --lime-bg:  #C9E8A0;
+            --border:   #E2E5E0;
+            --muted:    #5C6360;
+            --text-body: 'Public Sans', system-ui, sans-serif;
+            --text-serif: 'Instrument Serif', Georgia, serif;
+          }
+
+          *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+          body {
+            background: var(--bg);
+            color: var(--fg);
+            font-family: var(--text-body);
+            font-size: 17px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+          }
+
+          a { color: var(--primary); }
+          strong { font-weight: 600; }
+        `}</style>
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
