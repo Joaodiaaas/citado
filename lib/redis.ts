@@ -7,22 +7,27 @@ import { config } from "./config";
 
 export type ResultadoPergunta = {
   pergunta: string;
+  categoria: string;
+  repeticao: number;      // 1, 2, 3... — qual repetição desta pergunta
   citado: boolean;
-  posicao: number | null;
-  concorrentes: string[];
-  fontes: string[]; // URLs que a IA consultou nesta pergunta
+  posicao: number | null; // 1 = primeiro na lista de resposta
+  trechoEncontrado: string | null; // trecho curto de onde o negócio aparece
+  concorrentes: string[]; // outros negócios mencionados na resposta
+  fontes: string[];       // URLs que a IA consultou
   custo: { dolares: number; reais: number };
 };
 
 export type Diagnostico = {
   id: string;
-  token: string; // token aleatório para o link de compartilhamento
+  token: string;
   negocio: string;
   cidade: string;
   categoria: string;
+  nota: number;           // 0–100 calculada com frequência + posição
   resultados: ResultadoPergunta[];
-  criadoEm: string; // ISO 8601
+  criadoEm: string;
 };
+
 
 let cliente: Redis | null = null;
 function redis(): Redis {

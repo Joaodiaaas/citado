@@ -1,24 +1,30 @@
 // scripts/diagnostico.ts
-// Roda um diagnóstico completo: gera perguntas, consulta a OpenAI em cada uma,
-// detecta citações e salva tudo no Upstash.
+// Roda um diagnóstico completo: 20 perguntas × N repetições, salva no Upstash.
 //
 // Como usar:
-//   npx tsx scripts/diagnostico.ts --negocio "Clínica Sorriso" --cidade "Lagoa Santa" --categoria "dentista"
+//   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista"
+//   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista" --repeticoes 3
 
 import { randomBytes } from "node:crypto";
 import { perguntarOpenAI, type Local } from "../lib/openai";
-import { foiCitado } from "../lib/citacao";
+import { foiCitado, posicaoNaResposta, extrairTrecho, extrairConcorrentes, calcularNota } from "../lib/citacao";
 import { gerarPerguntas, type Negocio } from "../lib/perguntas";
 import { salvarDiagnostico, type Diagnostico, type ResultadoPergunta } from "../lib/redis";
 import { DOLAR_EM_REAIS } from "../lib/precos";
 
-// ---- Lê os argumentos do terminal ----
 function arg(nome: string): string {
   const idx = process.argv.indexOf(`--${nome}`);
   if (idx === -1 || !process.argv[idx + 1]) {
-    throw new Error(`Argumento --${nome} é obrigatório.\nExemplo: npx tsx scripts/diagnostico.ts --negocio "Clínica Sorriso" --cidade "Lagoa Santa" --categoria "dentista"`);
+    throw new Error(
+      `Argumento --${nome} é obrigatório.\nExemplo: npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista"`,
+    );
   }
   return process.argv[idx + 1];
+}
+
+function argOpcional(nome: string, padrao: string): string {
+  const idx = process.argv.indexOf(`--${nome}`);
+  return idx !== -1 && process.argv[idx + 1] ? process.argv[idx + 1] : padrao;
 }
 
 const negocio: Negocio = {
@@ -26,72 +32,82 @@ const negocio: Negocio = {
   cidade: arg("cidade"),
   categoria: arg("categoria"),
 };
-
 const local: Local = { cidade: negocio.cidade, estado: "Minas Gerais" };
-const perguntas = gerarPerguntas(negocio);
+const repeticoes = Math.max(1, parseInt(argOpcional("repeticoes", "2")));
 
-// ---- Estimativa de custo antes de rodar ----
-const CUSTO_POR_PERGUNTA_USD = 0.015; // estimativa conservadora
-const totalUsd = perguntas.length * CUSTO_POR_PERGUNTA_USD;
-const totalReais = totalUsd * DOLAR_EM_REAIS;
+const perguntas = gerarPerguntas(negocio);
+const totalRuns = perguntas.length * repeticoes;
+
+// Custo estimado (US$ 0,01 por pergunta com busca)
+const custoUsd = totalRuns * 0.01;
+const custoReais = custoUsd * DOLAR_EM_REAIS;
 
 console.log(`\n🏷️  Negócio: ${negocio.nome}`);
-console.log(`📍 Cidade: ${negocio.cidade} | Categoria: ${negocio.categoria}`);
-console.log(`❓ Perguntas geradas: ${perguntas.length}`);
-console.log(`💰 Custo estimado: US$ ${totalUsd.toFixed(2)} ≈ R$ ${totalReais.toFixed(2)}`);
+console.log(`📍 ${negocio.cidade} · ${negocio.categoria}`);
+console.log(`❓ ${perguntas.length} perguntas × ${repeticoes} repetições = ${totalRuns} chamadas`);
+console.log(`💰 Custo estimado: US$ ${custoUsd.toFixed(2)} ≈ R$ ${custoReais.toFixed(2)}`);
 console.log(`\nPressione Ctrl+C para cancelar ou aguarde 5 segundos...\n`);
-
 await new Promise((r) => setTimeout(r, 5000));
 
-// ---- Roda cada pergunta ----
 const resultados: ResultadoPergunta[] = [];
 let totalDolares = 0;
+let run = 0;
 
-for (let i = 0; i < perguntas.length; i++) {
-  const pergunta = perguntas[i];
-  console.log(`[${i + 1}/${perguntas.length}] ${pergunta}`);
+for (let rep = 1; rep <= repeticoes; rep++) {
+  for (const pergunta of perguntas) {
+    run++;
+    console.log(`[${run}/${totalRuns}] rep ${rep} · ${pergunta.categoria} · ${pergunta.texto}`);
 
-  try {
-    const { resumo } = await perguntarOpenAI(pergunta, local);
-    const citado = foiCitado(resumo.texto, negocio.nome);
-    totalDolares += resumo.custo.dolares;
+    try {
+      const { resumo } = await perguntarOpenAI(pergunta.texto, local);
+      const citado = foiCitado(resumo.texto, negocio.nome);
+      const posicao = posicaoNaResposta(resumo.texto, negocio.nome);
+      const trecho = extrairTrecho(resumo.texto, negocio.nome);
+      const concorrentes = extrairConcorrentes(resumo.texto, negocio.nome);
+      totalDolares += resumo.custo.dolares;
 
-    resultados.push({
-      pergunta,
-      citado,
-      posicao: null,
-      concorrentes: [],
-      fontes: resumo.fontes,
-      custo: resumo.custo,
-    });
+      resultados.push({
+        pergunta: pergunta.texto,
+        categoria: pergunta.categoria,
+        repeticao: rep,
+        citado,
+        posicao,
+        trechoEncontrado: trecho,
+        concorrentes,
+        fontes: resumo.fontes,
+        custo: resumo.custo,
+      });
 
-    console.log(`   ${citado ? "✅ citado" : "❌ não citado"} — R$ ${resumo.custo.reais.toFixed(2)}`);
-  } catch (erro) {
-    console.error(`   ❌ Erro: ${erro instanceof Error ? erro.message : erro}`);
+      const posStr = posicao ? ` (pos. ${posicao})` : "";
+      console.log(`   ${citado ? `✅ citado${posStr}` : "❌ não citado"} — R$ ${resumo.custo.reais.toFixed(2)}`);
+      if (concorrentes.length > 0) console.log(`   concorrentes: ${concorrentes.join(", ")}`);
+    } catch (erro) {
+      console.error(`   ❌ Erro: ${erro instanceof Error ? erro.message : erro}`);
+    }
   }
 }
 
-// ---- Salva no Upstash ----
+const nota = calcularNota(resultados);
+const citados = resultados.filter((r) => r.citado).length;
+const custoFinal = (totalDolares * DOLAR_EM_REAIS).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
 const diagnostico: Diagnostico = {
   id: Date.now().toString(),
-  token: randomBytes(16).toString("hex"), // 32 chars, impossível de adivinhar
+  token: randomBytes(16).toString("hex"),
   negocio: negocio.nome,
   cidade: negocio.cidade,
   categoria: negocio.categoria,
+  nota,
   resultados,
   criadoEm: new Date().toISOString(),
 };
 
 await salvarDiagnostico(diagnostico);
 
-// ---- Resumo final ----
-const citados = resultados.filter((r) => r.citado).length;
-const porcentagem = Math.round((citados / resultados.length) * 100);
-const custoFinal = (totalDolares * DOLAR_EM_REAIS).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
 console.log(`\n${"═".repeat(60)}`);
 console.log(`📊 RESULTADO: ${negocio.nome}`);
-console.log(`   Citado em ${citados} de ${resultados.length} perguntas (${porcentagem}%)`);
+console.log(`   Nota: ${nota}/100`);
+console.log(`   Citado em ${citados} de ${totalRuns} perguntas (${Math.round((citados / totalRuns) * 100)}%)`);
 console.log(`   Custo total: ${custoFinal}`);
 console.log(`   Salvo no Upstash ✅`);
 console.log(`${"═".repeat(60)}\n`);
