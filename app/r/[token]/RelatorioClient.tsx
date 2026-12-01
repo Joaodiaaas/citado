@@ -140,22 +140,29 @@ const CSS = `
   .r-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 600px) { .r-two { grid-template-columns: 1fr; } }
 
-  /* ── Copiar link ── */
+  /* ── Salvar acesso ── */
   .r-save {
     margin: 0 12px 12px; padding: 14px 16px;
     background: var(--bg); border: 1px solid var(--border);
     border-radius: 8px;
   }
-  .r-save-title { font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
+  .r-save-title { font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 3px; }
   .r-save-sub   { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
-  .r-save-btn {
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    width: 100%; background: var(--surface); color: var(--primary);
-    font-size: 13px; font-weight: 600; font-family: var(--text-body);
-    border: 1.5px solid var(--primary); border-radius: 999px; padding: 8px 12px;
-    cursor: pointer; transition: background .15s;
+  .r-save-input {
+    width: 100%; font-size: 13px; font-family: var(--text-body); color: var(--fg);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 10px; outline: none; margin-bottom: 8px;
+    transition: border-color .15s;
   }
-  .r-save-btn:hover { background: var(--lime-bg); }
+  .r-save-input:focus { border-color: var(--primary); }
+  .r-save-btn {
+    width: 100%; background: var(--primary); color: #fff;
+    font-size: 13px; font-weight: 600; font-family: var(--text-body);
+    border: none; border-radius: 999px; padding: 8px 12px;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .r-save-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .r-save-ok { font-size: 12px; color: #1a5c1a; font-weight: 600; text-align: center; padding: 4px 0; }
 
   /* ── Mobile: sidebar vira tabs no topo ── */
   @media (max-width: 700px) {
@@ -196,25 +203,34 @@ function AguardandoConteudo({ negocio, cidade, categoria }: { negocio: string; c
 
 export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagnostico }) {
   const [aba, setAba] = useState<Aba>("dashboard");
-  const [copiado, setCopiado] = useState(false);
+  const [contato, setContato] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [salvoOk, setSalvoOk] = useState(false);
+  const [salvoErro, setSalvoErro] = useState("");
   const aguardando = d.status === "aguardando";
 
-  function copiarLink() {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url).then(() => {
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    }).catch(() => {
-      // fallback: selecionar texto
-      const el = document.createElement("textarea");
-      el.value = url;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    });
+  async function salvarAcesso(e: React.FormEvent) {
+    e.preventDefault();
+    if (!contato.trim()) return;
+    setSalvando(true);
+    setSalvoErro("");
+    try {
+      const res = await fetch("/api/salvar-acesso", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contato, token: d.token }),
+      });
+      const data = await res.json() as { ok?: boolean; erro?: string };
+      if (data.ok) {
+        setSalvoOk(true);
+      } else {
+        setSalvoErro(data.erro ?? "Erro ao salvar.");
+      }
+    } catch {
+      setSalvoErro("Sem conexão. Tente de novo.");
+    } finally {
+      setSalvando(false);
+    }
   }
 
   // Cálculos
@@ -293,13 +309,28 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             </button>
           </nav>
 
-          {/* Copiar link — desktop */}
+          {/* Salvar acesso — desktop */}
           <div className="r-save">
-            <div className="r-save-title">Link do relatório</div>
-            <div className="r-save-sub">Salve o link ou envie por WhatsApp para acessar de qualquer dispositivo.</div>
-            <button className="r-save-btn" onClick={copiarLink}>
-              {copiado ? "✓ Copiado!" : "Copiar link"}
-            </button>
+            <div className="r-save-title">Salvar acesso</div>
+            <div className="r-save-sub">Digite seu WhatsApp para acessar este relatório de qualquer dispositivo.</div>
+            {salvoOk ? (
+              <p className="r-save-ok">✓ Salvo! Use citado-nu.vercel.app/login para entrar.</p>
+            ) : (
+              <form onSubmit={salvarAcesso}>
+                <input
+                  className="r-save-input"
+                  type="text"
+                  placeholder="(31) 99999-9999"
+                  value={contato}
+                  onChange={e => { setContato(e.target.value); setSalvoErro(""); }}
+                  autoComplete="tel"
+                />
+                {salvoErro && <p style={{ fontSize: 12, color: "#c0392b", margin: "0 0 6px" }}>{salvoErro}</p>}
+                <button className="r-save-btn" type="submit" disabled={salvando}>
+                  {salvando ? "Salvando..." : "Salvar"}
+                </button>
+              </form>
+            )}
           </div>
 
           <div className="r-sidebar-footer">
