@@ -1,18 +1,12 @@
 // app/api/solicitar/route.ts
-// Recebe o formulário, cria um relatório pendente no Redis e devolve o token.
-// O cliente é redirecionado para /r/[token] imediatamente.
-
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { salvarSolicitacao, criarPendente, vincularEmail } from "../../../lib/redis";
+import { salvarSolicitacao, criarPendente, vincularEmail, vincularWhatsapp } from "../../../lib/redis";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json() as {
-      negocio?: string;
-      cidade?: string;
-      categoria?: string;
-      contato?: string;
+      negocio?: string; cidade?: string; categoria?: string; contato?: string;
     };
 
     const { negocio, cidade, categoria, contato } = body;
@@ -20,21 +14,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: "Preencha todos os campos." }, { status: 400 });
     }
 
-    const n = negocio.trim(), c = cidade.trim(), cat = categoria.trim();
-
-    // Cria o relatório pendente e obtém o token único
+    const n = negocio.trim(), c = cidade.trim(), cat = categoria.trim(), ct = contato.trim();
     const token = await criarPendente(n, c, cat);
 
-    // Se o contato for e-mail, vincula ao token para recuperação via Google login
-    if (contato.includes("@")) {
-      await vincularEmail(contato.trim(), token);
+    // Vincula contato ao token para o cliente encontrar pelo /login
+    if (ct.includes("@")) {
+      await vincularEmail(ct, token);
+    } else {
+      await vincularWhatsapp(ct, token);
     }
 
-    // Salva também a solicitação para a fila de João
     await salvarSolicitacao({
       id: randomBytes(8).toString("hex"),
+      token,
       negocio: n, cidade: c, categoria: cat,
-      contato: contato.trim(),
+      contato: ct,
       criadaEm: new Date().toISOString(),
     });
 

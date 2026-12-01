@@ -74,10 +74,11 @@ export async function buscarDiagnosticos(negocio: string): Promise<Diagnostico[]
 
 export type Solicitacao = {
   id: string;
+  token?: string;  // token do relatório gerado na hora do envio
   negocio: string;
   cidade: string;
   categoria: string;
-  contato: string; // WhatsApp ou e-mail para mandar o link
+  contato: string;
   criadaEm: string;
 };
 
@@ -94,11 +95,21 @@ export async function listarSolicitacoes(limite = 20): Promise<Solicitacao[]> {
   return itens.filter((s): s is Solicitacao => s !== null);
 }
 
-// Vincula um e-mail ao token do relatório para recuperação via Google login
+// Vincula contato (WhatsApp ou e-mail) ao token do relatório
 export async function vincularEmail(email: string, token: string): Promise<void> {
   await redis().set(`email:${email.toLowerCase().trim()}`, token);
 }
 
 export async function buscarTokenPorEmail(email: string): Promise<string | null> {
   return redis().get<string>(`email:${email.toLowerCase().trim()}`);
+}
+
+export async function vincularWhatsapp(whatsapp: string, token: string): Promise<void> {
+  const num = whatsapp.replace(/\D/g, "");
+  await redis().set(`whatsapp:${num}`, token);
+}
+
+export async function buscarTokenPorWhatsapp(whatsapp: string): Promise<string | null> {
+  const num = whatsapp.replace(/\D/g, "");
+  return redis().get<string>(`whatsapp:${num}`);
 }

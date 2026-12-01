@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 import type { Diagnostico } from "../../../lib/redis";
 
 const ACOES = [
@@ -141,7 +140,7 @@ const CSS = `
   .r-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 600px) { .r-two { grid-template-columns: 1fr; } }
 
-  /* ── Salvar acesso ── */
+  /* ── Copiar link ── */
   .r-save {
     margin: 0 12px 12px; padding: 14px 16px;
     background: var(--bg); border: 1px solid var(--border);
@@ -151,25 +150,12 @@ const CSS = `
   .r-save-sub   { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
   .r-save-btn {
     display: flex; align-items: center; justify-content: center; gap: 7px;
-    width: 100%; background: #fff; color: #3c4043;
-    font-size: 13px; font-weight: 500; font-family: var(--text-body);
-    border: 1px solid #dadce0; border-radius: 999px; padding: 8px 12px;
+    width: 100%; background: var(--surface); color: var(--primary);
+    font-size: 13px; font-weight: 600; font-family: var(--text-body);
+    border: 1.5px solid var(--primary); border-radius: 999px; padding: 8px 12px;
     cursor: pointer; transition: background .15s;
   }
-  .r-save-btn:hover { background: #f8f9fa; }
-
-  /* ── Banner móvel de acesso ── */
-  .r-mobile-save {
-    display: none;
-    margin-bottom: 20px; padding: 14px 16px;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; text-align: center;
-  }
-  .r-mobile-save p { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
-  @media (max-width: 700px) {
-    .r-mobile-save { display: block; }
-    .r-save { display: none; }
-  }
+  .r-save-btn:hover { background: var(--lime-bg); }
 
   /* ── Mobile: sidebar vira tabs no topo ── */
   @media (max-width: 700px) {
@@ -210,7 +196,26 @@ function AguardandoConteudo({ negocio, cidade, categoria }: { negocio: string; c
 
 export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagnostico }) {
   const [aba, setAba] = useState<Aba>("dashboard");
+  const [copiado, setCopiado] = useState(false);
   const aguardando = d.status === "aguardando";
+
+  function copiarLink() {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    }).catch(() => {
+      // fallback: selecionar texto
+      const el = document.createElement("textarea");
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    });
+  }
 
   // Cálculos
   const totalRuns = d.resultados.length;
@@ -288,21 +293,12 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             </button>
           </nav>
 
-          {/* Salvar acesso — desktop */}
+          {/* Copiar link — desktop */}
           <div className="r-save">
-            <div className="r-save-title">Salve seu acesso</div>
-            <div className="r-save-sub">Acesse este relatório de qualquer dispositivo vinculando ao Google.</div>
-            <button
-              className="r-save-btn"
-              onClick={() => signIn("google", { callbackUrl: `/vincular?token=${d.token}` })}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              Vincular conta Google
+            <div className="r-save-title">Link do relatório</div>
+            <div className="r-save-sub">Salve o link ou envie por WhatsApp para acessar de qualquer dispositivo.</div>
+            <button className="r-save-btn" onClick={copiarLink}>
+              {copiado ? "✓ Copiado!" : "Copiar link"}
             </button>
           </div>
 
@@ -323,22 +319,6 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
 
           <div className="r-content">
 
-            {/* Banner de salvar acesso — apenas mobile */}
-            <div className="r-mobile-save">
-              <p>Acesse este relatório de qualquer dispositivo</p>
-              <button
-                className="r-save-btn"
-                onClick={() => signIn("google", { callbackUrl: `/vincular?token=${d.token}` })}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-                Vincular conta Google
-              </button>
-            </div>
 
             {/* ── Dashboard ── */}
             {aba === "dashboard" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}
