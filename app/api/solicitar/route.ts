@@ -1,10 +1,10 @@
 // app/api/solicitar/route.ts
-// Recebe o formulário da página inicial e salva como solicitação pendente.
-// Roda no servidor — as chaves do Upstash nunca chegam ao navegador.
+// Recebe o formulário, cria um relatório pendente no Redis e devolve o token.
+// O cliente é redirecionado para /r/[token] imediatamente.
 
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { salvarSolicitacao } from "../../../lib/redis";
+import { salvarSolicitacao, criarPendente } from "../../../lib/redis";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,16 +20,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: "Preencha todos os campos." }, { status: 400 });
     }
 
+    const n = negocio.trim(), c = cidade.trim(), cat = categoria.trim();
+
+    // Cria o relatório pendente e obtém o token único
+    const token = await criarPendente(n, c, cat);
+
+    // Salva também a solicitação para a fila de João
     await salvarSolicitacao({
       id: randomBytes(8).toString("hex"),
-      negocio: negocio.trim(),
-      cidade: cidade.trim(),
-      categoria: categoria.trim(),
+      negocio: n, cidade: c, categoria: cat,
       contato: contato.trim(),
       criadaEm: new Date().toISOString(),
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, token });
   } catch (err) {
     console.error("Erro ao salvar solicitação:", err);
     return NextResponse.json({ erro: "Erro interno. Tente de novo." }, { status: 500 });

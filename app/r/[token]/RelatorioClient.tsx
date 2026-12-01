@@ -122,6 +122,19 @@ const CSS = `
   .r-evo { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 32px; text-align: center; margin-top: 20px; }
   .r-evo p { font-size: 17px; color: var(--muted); line-height: 1.6; }
 
+  /* ── Aguardando ── */
+  .r-aguardando {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 320px; gap: 20px; text-align: center;
+  }
+  .r-aguardando-icon {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--lime-bg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .r-aguardando h2 { font-family: var(--text-serif); font-size: 26px; font-weight: 400; color: var(--fg); }
+  .r-aguardando p { font-size: 17px; color: var(--muted); line-height: 1.6; max-width: 420px; }
+  .r-aguardando-neg { font-size: 15px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 18px; margin-top: 4px; }
+
   /* ── Stack (gap entre cards) ── */
   .r-stack { display: flex; flex-direction: column; gap: 12px; }
   .r-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -144,8 +157,24 @@ const CSS = `
   }
 `;
 
+function AguardandoConteudo({ negocio, cidade, categoria }: { negocio: string; cidade: string; categoria: string }) {
+  return (
+    <div className="r-aguardando">
+      <div className="r-aguardando-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+      <h2>Análise em andamento</h2>
+      <p>Estamos fazendo 20 perguntas ao ChatGPT sobre o seu negócio. O resultado chega em até 2 horas.</p>
+      <div className="r-aguardando-neg">{negocio} · {cidade} · {categoria}</div>
+    </div>
+  );
+}
+
 export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagnostico }) {
   const [aba, setAba] = useState<Aba>("dashboard");
+  const aguardando = d.status === "aguardando";
 
   // Cálculos
   const totalRuns = d.resultados.length;
@@ -241,7 +270,8 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
           <div className="r-content">
 
             {/* ── Dashboard ── */}
-            {aba === "dashboard" && (
+            {aba === "dashboard" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}
+            {aba === "dashboard" && !aguardando && (
               <div className="r-stack">
                 <div className="r-cards">
                   <div className="r-card">
@@ -284,7 +314,8 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             )}
 
             {/* ── Resultados ── */}
-            {aba === "resultados" && (
+            {aba === "resultados" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}
+            {aba === "resultados" && !aguardando && (
               <div className="r-stack">
                 {concorrentes.length > 0 && (
                   <div className="r-card">
@@ -317,7 +348,8 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             )}
 
             {/* ── Melhorias ── */}
-            {aba === "melhorias" && (
+            {aba === "melhorias" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}
+            {aba === "melhorias" && !aguardando && (
               <div className="r-card">
                 <span className="r-label">O que fazer esta semana</span>
                 {ACOES.map((a, i) => (

@@ -212,10 +212,10 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (res.ok) {
-        setEnviado(true);
+      const data = await res.json() as { ok?: boolean; token?: string; erro?: string };
+      if (res.ok && data.token) {
+        window.location.href = `/r/${data.token}`;
       } else {
-        const data = await res.json() as { erro?: string };
         setErro(data.erro ?? "Algo deu errado. Tente de novo.");
       }
     } catch {

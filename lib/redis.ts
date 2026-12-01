@@ -23,6 +23,7 @@ export type Diagnostico = {
   negocio: string;
   cidade: string;
   categoria: string;
+  status?: "aguardando" | "pronto"; // aguardando = análise em andamento
   nota: number;           // 0–100 calculada com frequência + posição
   resultados: ResultadoPergunta[];
   criadoEm: string;
@@ -46,6 +47,17 @@ export async function salvarDiagnostico(d: Diagnostico): Promise<void> {
 
 export async function buscarPorToken(token: string): Promise<Diagnostico | null> {
   return redis().get<Diagnostico>(`relatorio:${token}`);
+}
+
+export async function criarPendente(negocio: string, cidade: string, categoria: string): Promise<string> {
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2,"0")).join("");
+  const d: Diagnostico = {
+    id: token, token, negocio, cidade, categoria,
+    status: "aguardando", nota: 0, resultados: [],
+    criadoEm: new Date().toISOString(),
+  };
+  await redis().set(`relatorio:${token}`, d);
+  return token;
 }
 
 export async function buscarDiagnosticos(negocio: string): Promise<Diagnostico[]> {
