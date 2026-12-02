@@ -70,6 +70,12 @@ const CSS = `
     font-family: monospace; background: var(--bg); border: 1px solid var(--border);
     border-radius: 4px; padding: 1px 6px; font-size: 13px; color: var(--fg);
   }
+  .adm-cmd {
+    font-family: monospace; font-size: 12px; color: var(--fg);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; display: block; white-space: nowrap; overflow-x: auto;
+    max-width: 420px;
+  }
 `;
 
 export default async function Admin() {
@@ -124,54 +130,62 @@ export default async function Admin() {
               <thead>
                 <tr>
                   <th>Negócio</th>
-                  <th>Cidade</th>
-                  <th>Categoria</th>
                   <th>Contato</th>
                   <th>Data</th>
                   <th>Status</th>
                   <th>Relatório</th>
+                  <th>Comando para rodar</th>
                 </tr>
               </thead>
               <tbody>
                 {dados.length === 0 && (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", color: "var(--muted)", padding: "40px 20px" }}>
+                    <td colSpan={6} style={{ textAlign: "center", color: "var(--muted)", padding: "40px 20px" }}>
                       Nenhum cliente ainda.
                     </td>
                   </tr>
                 )}
-                {dados.map((d, i) => (
-                  <tr key={i}>
-                    <td style={{ fontWeight: 600 }}>{d.negocio}</td>
-                    <td>{d.cidade}</td>
-                    <td>{d.categoria}</td>
-                    <td className="adm-muted">{d.contato}</td>
-                    <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
-                      {new Date(d.criadaEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
-                    </td>
-                    <td>
-                      {d.status === "pronto"
-                        ? <span className="adm-badge adm-badge-ok">Pronto</span>
-                        : d.status === "aguardando"
-                          ? <span className="adm-badge adm-badge-esp">Aguardando</span>
-                          : <span className="adm-muted">—</span>
-                      }
-                    </td>
-                    <td>
-                      {d.token
-                        ? <a className="adm-link" href={`/r/${d.token}`} target="_blank" rel="noopener">Ver →</a>
-                        : <span className="adm-muted">sem token</span>
-                      }
-                    </td>
-                  </tr>
-                ))}
+                {dados.map((d, i) => {
+                  const cmd = d.token
+                    ? `npm run diagnostico -- --negocio "${d.negocio}" --cidade "${d.cidade}" --categoria "${d.categoria}" --token ${d.token}`
+                    : `npm run diagnostico -- --negocio "${d.negocio}" --cidade "${d.cidade}" --categoria "${d.categoria}"`;
+                  return (
+                    <tr key={i}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{d.negocio}</div>
+                        <div className="adm-muted" style={{ fontSize: 13 }}>{d.cidade} · {d.categoria}</div>
+                      </td>
+                      <td className="adm-muted">{d.contato}</td>
+                      <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>
+                        {new Date(d.criadaEm).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+                      </td>
+                      <td>
+                        {d.status === "pronto"
+                          ? <span className="adm-badge adm-badge-ok">Pronto</span>
+                          : d.status === "aguardando"
+                            ? <span className="adm-badge adm-badge-esp">Aguardando</span>
+                            : <span className="adm-muted">—</span>
+                        }
+                      </td>
+                      <td>
+                        {d.token
+                          ? <a className="adm-link" href={`/r/${d.token}`} target="_blank" rel="noopener">Ver →</a>
+                          : <span className="adm-muted">sem token</span>
+                        }
+                      </td>
+                      <td>
+                        {d.status !== "pronto" && <code className="adm-cmd">{cmd}</code>}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           <div className="adm-dica">
-            Para rodar uma análise: <code>npm run diagnostico -- --token &lt;token&gt;</code><br />
-            O token de cada cliente aparece na coluna "Relatório" acima.
+            Copie o comando da última coluna e rode no terminal da pasta <code>citado</code>.<br />
+            Quando terminar, o status muda para <strong>Pronto</strong> e o cliente já pode ver o relatório.
           </div>
         </div>
       </div>
