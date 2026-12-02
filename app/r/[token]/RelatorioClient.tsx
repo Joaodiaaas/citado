@@ -13,7 +13,7 @@ const ACOES = [
 
 const CATS = ["geral", "preço", "horário", "bairro", "específico", "serviço"] as const;
 
-type Aba = "dashboard" | "resultados" | "melhorias";
+type Aba = "conta" | "dashboard" | "resultados" | "melhorias";
 
 const CSS = `
   *, *::before, *::after { box-sizing: border-box; }
@@ -140,7 +140,52 @@ const CSS = `
   .r-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 600px) { .r-two { grid-template-columns: 1fr; } }
 
-  /* ── Salvar acesso ── */
+  /* ── Tela de conta ── */
+  .r-conta-wrap { max-width: 540px; }
+  .r-conta-neg {
+    font-family: var(--text-serif); font-size: 32px; font-weight: 700;
+    color: var(--fg); margin: 0 0 6px; line-height: 1.2;
+  }
+  .r-conta-meta { font-size: 15px; color: var(--muted); margin-bottom: 28px; }
+  .r-conta-status {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    margin-bottom: 28px;
+  }
+  .r-conta-status-ok  { background: var(--lime-bg); color: #1a5c1a; }
+  .r-conta-status-esp { background: #fff3cd; color: #856404; }
+  .r-conta-btn {
+    display: inline-block; background: var(--primary); color: #fff;
+    font-size: 15px; font-weight: 600; font-family: var(--text-body);
+    border: none; border-radius: 999px; padding: 12px 24px;
+    cursor: pointer; transition: opacity .15s; text-decoration: none; margin-bottom: 32px;
+  }
+  .r-conta-btn:hover { opacity: .88; }
+  .r-conta-criar {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 24px;
+  }
+  .r-conta-criar-titulo { font-size: 17px; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
+  .r-conta-criar-sub { font-size: 14px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+  .r-cc-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+  .r-cc-label { font-size: 13px; font-weight: 600; color: var(--fg); }
+  .r-cc-input {
+    font-size: 15px; font-family: var(--text-body); color: var(--fg);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 10px 12px; outline: none; transition: border-color .15s;
+  }
+  .r-cc-input:focus { border-color: var(--primary); }
+  .r-cc-erro { font-size: 13px; color: #c0392b; margin-bottom: 10px; }
+  .r-cc-btn {
+    width: 100%; background: var(--fg); color: var(--bg);
+    font-size: 15px; font-weight: 600; font-family: var(--text-body);
+    border: none; border-radius: 999px; padding: 12px 24px;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .r-cc-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .r-cc-ok { font-size: 14px; color: #1a5c1a; font-weight: 600; padding: 8px 0; }
+
+  /* ── Criar conta ── */
   .r-save {
     margin: 0 12px 12px; padding: 14px 16px;
     background: var(--bg); border: 1px solid var(--border);
@@ -202,35 +247,32 @@ function AguardandoConteudo({ negocio, cidade, categoria }: { negocio: string; c
 }
 
 export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagnostico }) {
-  const [aba, setAba] = useState<Aba>("dashboard");
-  const [contato, setContato] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const [salvoOk, setSalvoOk] = useState(false);
-  const [salvoErro, setSalvoErro] = useState("");
+  const [aba, setAba] = useState<Aba>("conta");
+  const [contaWpp, setContaWpp] = useState("");
+  const [contaSenha, setContaSenha] = useState("");
+  const [contaConf, setContaConf] = useState("");
+  const [contaCriando, setContaCriando] = useState(false);
+  const [contaOk, setContaOk] = useState(false);
+  const [contaErro, setContaErro] = useState("");
   const aguardando = d.status === "aguardando";
 
-  async function salvarAcesso(e: React.FormEvent) {
+  async function criarConta(e: React.FormEvent) {
     e.preventDefault();
-    if (!contato.trim()) return;
-    setSalvando(true);
-    setSalvoErro("");
+    if (!contaWpp.trim() || !contaSenha.trim()) { setContaErro("Preencha todos os campos."); return; }
+    if (contaSenha !== contaConf) { setContaErro("As senhas não coincidem."); return; }
+    if (contaSenha.length < 4) { setContaErro("Senha precisa ter pelo menos 4 caracteres."); return; }
+    setContaCriando(true); setContaErro("");
     try {
-      const res = await fetch("/api/salvar-acesso", {
+      const res = await fetch("/api/criar-conta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contato, token: d.token }),
+        body: JSON.stringify({ whatsapp: contaWpp, senha: contaSenha, token: d.token }),
       });
       const data = await res.json() as { ok?: boolean; erro?: string };
-      if (data.ok) {
-        setSalvoOk(true);
-      } else {
-        setSalvoErro(data.erro ?? "Erro ao salvar.");
-      }
-    } catch {
-      setSalvoErro("Sem conexão. Tente de novo.");
-    } finally {
-      setSalvando(false);
-    }
+      if (data.ok) { setContaOk(true); }
+      else { setContaErro(data.erro ?? "Erro ao criar conta."); }
+    } catch { setContaErro("Sem conexão. Tente de novo."); }
+    finally { setContaCriando(false); }
   }
 
   // Cálculos
@@ -273,7 +315,7 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
 
   const data = new Date(d.criadoEm).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
-  const abaLabel = aba === "dashboard" ? "Dashboard" : aba === "resultados" ? "Resultados" : "Melhorias";
+  const abaLabel = aba === "conta" ? "Minha conta" : aba === "dashboard" ? "Dashboard" : aba === "resultados" ? "Resultados" : "Melhorias";
 
   return (
     <>
@@ -289,6 +331,12 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
           </div>
 
           <nav className="r-nav">
+            <button className={`r-nav-item${aba === "conta" ? " ativo" : ""}`} onClick={() => setAba("conta")}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+              Minha conta
+            </button>
             <button className={`r-nav-item${aba === "dashboard" ? " ativo" : ""}`} onClick={() => setAba("dashboard")}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
@@ -309,29 +357,19 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             </button>
           </nav>
 
-          {/* Salvar acesso — desktop */}
-          <div className="r-save">
-            <div className="r-save-title">Salvar acesso</div>
-            <div className="r-save-sub">Digite seu WhatsApp para acessar este relatório de qualquer dispositivo.</div>
-            {salvoOk ? (
-              <p className="r-save-ok">✓ Salvo! Da próxima vez clique em "Já tenho relatório" na página inicial.</p>
-            ) : (
-              <form onSubmit={salvarAcesso}>
-                <input
-                  className="r-save-input"
-                  type="text"
-                  placeholder="(31) 99999-9999"
-                  value={contato}
-                  onChange={e => { setContato(e.target.value); setSalvoErro(""); }}
-                  autoComplete="tel"
-                />
-                {salvoErro && <p style={{ fontSize: 12, color: "#c0392b", margin: "0 0 6px" }}>{salvoErro}</p>}
-                <button className="r-save-btn" type="submit" disabled={salvando}>
-                  {salvando ? "Salvando..." : "Salvar"}
-                </button>
-              </form>
-            )}
-          </div>
+          {/* Criar conta — desktop */}
+          {!contaOk && (
+            <div className="r-save">
+              <div className="r-save-title">Criar login</div>
+              <div className="r-save-sub">Crie sua conta para entrar de qualquer dispositivo.</div>
+              <button className="r-save-btn" onClick={() => setAba("conta")}>Criar minha conta →</button>
+            </div>
+          )}
+          {contaOk && (
+            <div className="r-save">
+              <p className="r-save-ok">✓ Conta criada! Use "Já tenho relatório" na página inicial para entrar.</p>
+            </div>
+          )}
 
           <div className="r-sidebar-footer">
             Amostra feita por IA — resultado pode variar a cada pergunta.
@@ -350,6 +388,62 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
 
           <div className="r-content">
 
+            {/* ── Minha conta ── */}
+            {aba === "conta" && (
+              <div className="r-conta-wrap">
+                <h1 className="r-conta-neg">{d.negocio}</h1>
+                <p className="r-conta-meta">{d.cidade} · {d.categoria} · análise de {data}</p>
+                {d.status === "pronto"
+                  ? <div className="r-conta-status r-conta-status-ok">✓ Relatório pronto · nota {d.nota}/100</div>
+                  : <div className="r-conta-status r-conta-status-esp">⏳ Análise em andamento</div>
+                }
+                {d.status === "pronto" && (
+                  <div><br />
+                    <button className="r-conta-btn" onClick={() => setAba("dashboard")}>Ver resultados →</button>
+                  </div>
+                )}
+
+                {/* Criar conta com senha */}
+                <div className="r-conta-criar">
+                  <div className="r-conta-criar-titulo">
+                    {contaOk ? "✓ Conta criada!" : "Crie seu acesso"}
+                  </div>
+                  {contaOk ? (
+                    <p style={{ fontSize: 14, color: "var(--muted)", lineHeight: 1.5 }}>
+                      Na próxima vez, clique em <strong>"Já tenho relatório"</strong> na página inicial e entre com seu WhatsApp e senha.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="r-conta-criar-sub">Crie um login com WhatsApp + senha para acessar de qualquer dispositivo, sem precisar guardar o link.</p>
+                      <form onSubmit={criarConta}>
+                        <div className="r-cc-field">
+                          <label className="r-cc-label">WhatsApp</label>
+                          <input className="r-cc-input" type="tel" placeholder="(31) 99999-9999"
+                            value={contaWpp} onChange={e => { setContaWpp(e.target.value); setContaErro(""); }}
+                            autoComplete="tel" />
+                        </div>
+                        <div className="r-cc-field">
+                          <label className="r-cc-label">Senha</label>
+                          <input className="r-cc-input" type="password" placeholder="Mínimo 4 caracteres"
+                            value={contaSenha} onChange={e => { setContaSenha(e.target.value); setContaErro(""); }}
+                            autoComplete="new-password" />
+                        </div>
+                        <div className="r-cc-field">
+                          <label className="r-cc-label">Confirmar senha</label>
+                          <input className="r-cc-input" type="password" placeholder="Repita a senha"
+                            value={contaConf} onChange={e => { setContaConf(e.target.value); setContaErro(""); }}
+                            autoComplete="new-password" />
+                        </div>
+                        {contaErro && <p className="r-cc-erro">{contaErro}</p>}
+                        <button className="r-cc-btn" type="submit" disabled={contaCriando}>
+                          {contaCriando ? "Criando..." : "Criar minha conta"}
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* ── Dashboard ── */}
             {aba === "dashboard" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}

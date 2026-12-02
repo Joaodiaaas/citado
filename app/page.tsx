@@ -251,6 +251,7 @@ export default function Home() {
   const [semRelatorio, setSemRelatorio] = useState(false);
   const [loginAberto, setLoginAberto] = useState(false);
   const [loginContato, setLoginContato] = useState("");
+  const [loginSenha, setLoginSenha] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginErro, setLoginErro] = useState("");
 
@@ -278,7 +279,7 @@ export default function Home() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contato: loginContato }),
+        body: JSON.stringify({ contato: loginContato, senha: loginSenha }),
       });
       const data = await res.json() as { ok?: boolean; token?: string; erro?: string };
       if (data.ok && data.token) {
@@ -339,12 +340,12 @@ export default function Home() {
               <button className="lp-login-fechar" onClick={() => setLoginAberto(false)}>×</button>
             </div>
             <p className="lp-login-sub">Digite o WhatsApp ou e-mail que você usou no formulário.</p>
-            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div className="lp-field">
-                <label className="lp-label">WhatsApp ou e-mail</label>
+                <label className="lp-label">WhatsApp</label>
                 <input
                   className="lp-input"
-                  type="text"
+                  type="tel"
                   placeholder="(31) 99999-9999"
                   value={loginContato}
                   onChange={e => { setLoginContato(e.target.value); setLoginErro(""); }}
@@ -352,9 +353,20 @@ export default function Home() {
                   autoFocus
                 />
               </div>
+              <div className="lp-field">
+                <label className="lp-label">Senha</label>
+                <input
+                  className="lp-input"
+                  type="password"
+                  placeholder="••••••••"
+                  value={loginSenha}
+                  onChange={e => { setLoginSenha(e.target.value); setLoginErro(""); }}
+                  autoComplete="current-password"
+                />
+              </div>
               {loginErro && <p className="lp-login-erro">{loginErro}</p>}
               <button className="lp-btn" type="submit" disabled={loginLoading}>
-                {loginLoading ? "Buscando..." : "Ver meu relatório →"}
+                {loginLoading ? "Entrando..." : "Entrar →"}
               </button>
             </form>
           </div>

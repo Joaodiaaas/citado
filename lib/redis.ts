@@ -113,3 +113,24 @@ export async function buscarTokenPorWhatsapp(whatsapp: string): Promise<string |
   const num = whatsapp.replace(/\D/g, "");
   return redis().get<string>(`whatsapp:${num}`);
 }
+
+// Conta com senha (WhatsApp + hash da senha → token)
+export async function criarContaComSenha(whatsapp: string, senhaHash: string, token: string): Promise<void> {
+  const num = whatsapp.replace(/\D/g, "");
+  await redis().set(`conta:${num}`, { senhaHash, token });
+  // também mantém o mapeamento simples por WhatsApp
+  await redis().set(`whatsapp:${num}`, token);
+}
+
+export async function buscarContaPorSenha(whatsapp: string, senhaHash: string): Promise<string | null> {
+  const num = whatsapp.replace(/\D/g, "");
+  const conta = await redis().get<{ senhaHash: string; token: string }>(`conta:${num}`);
+  if (!conta || conta.senhaHash !== senhaHash) return null;
+  return conta.token;
+}
+
+export async function temConta(whatsapp: string): Promise<boolean> {
+  const num = whatsapp.replace(/\D/g, "");
+  const conta = await redis().get(`conta:${num}`);
+  return conta !== null;
+}
