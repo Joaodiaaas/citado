@@ -134,3 +134,21 @@ export async function temConta(whatsapp: string): Promise<boolean> {
   const conta = await redis().get(`conta:${num}`);
   return conta !== null;
 }
+
+// Retorna a conta raw (sem verificar senha) — para dar mensagens de erro melhores
+export async function buscarContaRaw(whatsapp: string): Promise<{ senhaHash: string; token: string } | null> {
+  const num = whatsapp.replace(/\D/g, "");
+  return redis().get<{ senhaHash: string; token: string }>(`conta:${num}`);
+}
+
+// Conta com senha via e-mail
+export async function criarContaComEmail(email: string, senhaHash: string, token: string): Promise<void> {
+  const em = email.toLowerCase().trim();
+  await redis().set(`conta:email:${em}`, { senhaHash, token });
+  await redis().set(`email:${em}`, token);
+}
+
+export async function buscarContaEmailRaw(email: string): Promise<{ senhaHash: string; token: string } | null> {
+  const em = email.toLowerCase().trim();
+  return redis().get<{ senhaHash: string; token: string }>(`conta:email:${em}`);
+}
