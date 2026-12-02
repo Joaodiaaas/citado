@@ -14,7 +14,8 @@
     "exemplo": "tsx scripts/pergunta.ts --exemplo",
     "pergunta": "tsx scripts/pergunta.ts",
     "checar": "tsc --noEmit",
-    "diagnostico": "tsx scripts/diagnostico.ts"
+    "diagnostico": "tsx scripts/diagnostico.ts",
+    "listar-pedidos": "tsx scripts/listar-pedidos.ts"
   },
   "dependencies": {
     "@types/react": "^19.3.3",

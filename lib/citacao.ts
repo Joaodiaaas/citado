@@ -77,14 +77,17 @@ export function extrairConcorrentes(texto: string, nomeDoNegocio: string): strin
 
   return [
     ...new Set(
-      nomesEmNegrito.filter(
-        (n) =>
-          !contemComoFrase(n, nomeDoNegocio) && // não é o cliente
-          !normalizar(n).includes(nomeNorm) &&   // nem variação do cliente
-          n.length >= 3 &&
-          // Filtra palavras soltas que não são nomes de negócio
-          /[A-ZÁÉÍÓÚÂÊÎÔÛÃÕÇ]/.test(n)
-      )
+      nomesEmNegrito.filter((n) => {
+        if (contemComoFrase(n, nomeDoNegocio)) return false; // é o próprio cliente
+        if (normalizar(n).includes(nomeNorm)) return false;  // variação do cliente
+        if (n.length < 3) return false;
+        if (/^R\$/.test(n)) return false;                   // preço (R$ 632/mês)
+        if (/\/mês|\/ano|\/h\b/.test(n)) return false;      // período de preço
+        if (n.endsWith(":")) return false;                   // cabeçalho de lista
+        if (n.split(/\s+/).length > 7) return false;        // frase longa demais
+        if (!/^[A-ZÁÉÍÓÚÂÊÎÔÛÃÕÇ]/.test(n)) return false;  // não começa com maiúscula
+        return true;
+      })
     ),
   ].slice(0, 5);
 }
