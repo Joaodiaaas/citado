@@ -1,9 +1,11 @@
 // scripts/diagnostico.ts
 // Roda um diagnóstico completo: 20 perguntas × N repetições, salva no Upstash.
 //
-// Como usar:
+// Como usar (pedido do site — use o token que listar-pedidos mostra):
+//   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista" --token TOKEN
+//
+// Sem --token gera um token novo (útil para diagnósticos próprios de teste):
 //   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista"
-//   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista" --repeticoes 3
 
 import { randomBytes } from "node:crypto";
 import { perguntarOpenAI, type Local } from "../lib/openai";
@@ -34,6 +36,9 @@ const negocio: Negocio = {
 };
 const local: Local = { cidade: negocio.cidade, estado: "Minas Gerais" };
 const repeticoes = Math.max(1, parseInt(argOpcional("repeticoes", "2")));
+// Se --token for passado, usa o token do pedido existente (cliente já está esperando em /r/TOKEN).
+// Sem --token, gera um novo (diagnóstico avulso/de teste).
+const tokenExistente = argOpcional("token", "");
 
 const perguntas = gerarPerguntas(negocio);
 const totalRuns = perguntas.length * repeticoes;
@@ -91,12 +96,15 @@ const nota = calcularNota(resultados);
 const citados = resultados.filter((r) => r.citado).length;
 const custoFinal = (totalDolares * DOLAR_EM_REAIS).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+const tokenFinal = tokenExistente || randomBytes(16).toString("hex");
+
 const diagnostico: Diagnostico = {
   id: Date.now().toString(),
-  token: randomBytes(16).toString("hex"),
+  token: tokenFinal,
   negocio: negocio.nome,
   cidade: negocio.cidade,
   categoria: negocio.categoria,
+  status: "pronto",
   nota,
   resultados,
   criadoEm: new Date().toISOString(),
@@ -111,5 +119,10 @@ console.log(`   Citado em ${citados} de ${totalRuns} perguntas (${Math.round((ci
 console.log(`   Custo total: ${custoFinal}`);
 console.log(`   Salvo no Upstash ✅`);
 console.log(`${"═".repeat(60)}\n`);
-console.log(`🔗 LINK DO RELATÓRIO:`);
-console.log(`   http://localhost:3000/r/${diagnostico.token}\n`);
+console.log(`🔗 LINK DO RELATÓRIO (mande para o cliente):`);
+console.log(`   https://citado-nu.vercel.app/r/${diagnostico.token}\n`);
+if (tokenExistente) {
+  console.log(`   ✅ Relatório vinculado ao pedido existente — cliente já pode ver em /r/${tokenFinal}\n`);
+} else {
+  console.log(`   ⚠️  Token gerado agora (diagnóstico avulso). Para vincular a um pedido do site, use --token TOKEN.\n`);
+}
