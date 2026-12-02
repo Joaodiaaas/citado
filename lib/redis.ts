@@ -24,6 +24,7 @@ export type Diagnostico = {
   cidade: string;
   categoria: string;
   status?: "aguardando" | "pronto"; // aguardando = análise em andamento
+  modo?: "curto" | "completo";      // curto = 5 perguntas, completo = 20
   nota: number;           // 0–100 calculada com frequência + posição
   resultados: ResultadoPergunta[];
   criadoEm: string;
@@ -36,13 +37,53 @@ function redis(): Redis {
   return cliente;
 }
 
+// Remove acentos e caracteres especiais para comparação sem erro de acento/maiúscula.
+function normKey(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 export async function salvarDiagnostico(d: Diagnostico): Promise<void> {
   const chave = `diagnostico:${d.criadoEm}:${d.negocio}`;
-  // Salva por chave interna E por token para o link de compartilhamento.
+  const idxChave = `negocio-idx:${normKey(d.negocio)}:${normKey(d.cidade)}`;
+  // Salva por chave interna, por token (link do cliente) e por índice nome+cidade.
   await Promise.all([
     redis().set(chave, d),
     redis().set(`relatorio:${d.token}`, d),
+    redis().set(idxChave, d.token),
   ]);
+}
+
+// Busca o token do diagnóstico mais recente para este negócio+cidade (ignora acentos/maiúsculas).
+export async function buscarTokenPorNomeCidade(nome: string, cidade: string): Promise<string | null> {
+  const idxChave = `negocio-idx:${normKey(nome)}:${normKey(cidade)}`;
+  return redis().get<string>(idxChave);
+}
+
+// ── Controle de gasto de prospecção ──────────────────────────────────────────
+// Acumula o custo real de cada diagnóstico rodado no mês atual.
+// Chave: "gasto:YYYY-MM"  →  número em dólares (float)
+
+function chaveMes(): string {
+  const d = new Date();
+  return `gasto:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export async function registrarGasto(dolares: number): Promise<void> {
+  const atual = (await redis().get<number>(chaveMes())) ?? 0;
+  await redis().set(chaveMes(), atual + dolares);
+}
+
+export async function buscarGastoMes(): Promise<number> {
+  return (await redis().get<number>(chaveMes())) ?? 0;
+}
+
+// Orçamento mensal de prospecção em dólares (padrão US$ 1,00 se nunca configurado).
+export async function buscarOrcamento(): Promise<number> {
+  return (await redis().get<number>("orcamento:prospeccao")) ?? 1.0;
+}
+
+export async function setOrcamento(dolares: number): Promise<void> {
+  await redis().set("orcamento:prospeccao", dolares);
 }
 
 export async function buscarPorToken(token: string): Promise<Diagnostico | null> {

@@ -1,18 +1,34 @@
 // scripts/diagnostico.ts
-// Roda um diagnóstico completo: 20 perguntas × N repetições, salva no Upstash.
+// Roda um diagnóstico completo ou curto, salva no Upstash.
 //
-// Como usar (pedido do site — use o token que listar-pedidos mostra):
-//   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista" --token TOKEN
+// Modos:
+//   --modo completo  (padrão) → 20 perguntas × 2 repetições
+//   --modo curto              → 5 perguntas × 1 repetição, 2 buscas por chamada
 //
-// Sem --token gera um token novo (útil para diagnósticos próprios de teste):
-//   npm run diagnostico -- --negocio "Clínica X" --cidade "Lagoa Santa" --categoria "dentista"
+// Usar o token do pedido do cliente (de listar-pedidos):
+//   npm run diagnostico -- --negocio "X" --cidade "Y" --categoria "Z" --token TOKEN
+//
+// Forçar se já existe diagnóstico para este negócio+cidade:
+//   npm run diagnostico -- ... --forcar
 
 import { randomBytes } from "node:crypto";
+import { createInterface } from "node:readline";
 import { perguntarOpenAI, type Local } from "../lib/openai";
 import { foiCitado, posicaoNaResposta, extrairTrecho, extrairConcorrentes, calcularNota } from "../lib/citacao";
-import { gerarPerguntas, type Negocio } from "../lib/perguntas";
-import { salvarDiagnostico, type Diagnostico, type ResultadoPergunta } from "../lib/redis";
+import { gerarPerguntas, gerarPerguntasCurtas, type Negocio } from "../lib/perguntas";
+import {
+  salvarDiagnostico,
+  buscarPorToken,
+  buscarTokenPorNomeCidade,
+  registrarGasto,
+  buscarGastoMes,
+  buscarOrcamento,
+  type Diagnostico,
+  type ResultadoPergunta,
+} from "../lib/redis";
 import { DOLAR_EM_REAIS } from "../lib/precos";
+
+// ── Helpers de argumento ──────────────────────────────────────────────────────
 
 function arg(nome: string): string {
   const idx = process.argv.indexOf(`--${nome}`);
@@ -29,30 +45,91 @@ function argOpcional(nome: string, padrao: string): string {
   return idx !== -1 && process.argv[idx + 1] ? process.argv[idx + 1] : padrao;
 }
 
+function argFlag(nome: string): boolean {
+  return process.argv.includes(`--${nome}`);
+}
+
+function perguntar(pergunta: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => {
+    rl.question(pergunta, (resp) => {
+      rl.close();
+      resolve(resp.trim().toLowerCase());
+    });
+  });
+}
+
+// ── Parâmetros ────────────────────────────────────────────────────────────────
+
 const negocio: Negocio = {
   nome: arg("negocio"),
   cidade: arg("cidade"),
   categoria: arg("categoria"),
 };
 const local: Local = { cidade: negocio.cidade, estado: "Minas Gerais" };
-const repeticoes = Math.max(1, parseInt(argOpcional("repeticoes", "2")));
-// Se --token for passado, usa o token do pedido existente (cliente já está esperando em /r/TOKEN).
-// Sem --token, gera um novo (diagnóstico avulso/de teste).
+const modo = argOpcional("modo", "completo") as "curto" | "completo";
+const forcar = argFlag("forcar");
 const tokenExistente = argOpcional("token", "");
 
-const perguntas = gerarPerguntas(negocio);
-const totalRuns = perguntas.length * repeticoes;
+// Modo curto: 5 perguntas × 1 repetição, 2 buscas por chamada
+// Modo completo: 20 perguntas × 2 repetições (padrão)
+const perguntas = modo === "curto" ? gerarPerguntasCurtas(negocio) : gerarPerguntas(negocio);
+const repeticoes = modo === "curto" ? 1 : Math.max(1, parseInt(argOpcional("repeticoes", "2")));
 
-// Custo estimado (US$ 0,01 por pergunta com busca)
+// OPENAI_MAX_BUSCAS limita quantas pesquisas na web por chamada (reduz custo)
+if (modo === "curto") process.env.OPENAI_MAX_BUSCAS = "2";
+
+const totalRuns = perguntas.length * repeticoes;
 const custoUsd = totalRuns * 0.01;
 const custoReais = custoUsd * DOLAR_EM_REAIS;
 
+// ── Checagem de duplicata ─────────────────────────────────────────────────────
+
+const tokenExistentePorNome = await buscarTokenPorNomeCidade(negocio.nome, negocio.cidade);
+if (tokenExistentePorNome && !forcar) {
+  const diag = await buscarPorToken(tokenExistentePorNome);
+  if (diag) {
+    console.log(`\n⚠️  Já existe diagnóstico para "${negocio.nome}" em "${negocio.cidade}":`);
+    console.log(`   Status: ${diag.status ?? "desconhecido"} · Nota: ${diag.nota}/100`);
+    console.log(`   Link: https://citado-nu.vercel.app/r/${tokenExistentePorNome}\n`);
+    console.log(`   Para rodar mesmo assim, adicione --forcar ao comando.\n`);
+    process.exit(0);
+  }
+}
+
+// ── Verificação de orçamento ──────────────────────────────────────────────────
+
+const gastoAtual = await buscarGastoMes();
+const orcamento = await buscarOrcamento();
+const restante = orcamento - gastoAtual;
+
+if (restante < custoUsd) {
+  console.log(`\n🚫 Orçamento insuficiente para este mês.`);
+  console.log(`   Gasto do mês:  US$ ${gastoAtual.toFixed(2)} / US$ ${orcamento.toFixed(2)}`);
+  console.log(`   Restante:      US$ ${restante.toFixed(2)}`);
+  console.log(`   Este diagnóstico custa: US$ ${custoUsd.toFixed(2)}\n`);
+  console.log(`   Para aumentar o orçamento: edite o valor "orcamento:prospeccao" no Upstash.\n`);
+  process.exit(1);
+}
+
+// ── Resumo antes do s/n ───────────────────────────────────────────────────────
+
 console.log(`\n🏷️  Negócio: ${negocio.nome}`);
 console.log(`📍 ${negocio.cidade} · ${negocio.categoria}`);
-console.log(`❓ ${perguntas.length} perguntas × ${repeticoes} repetições = ${totalRuns} chamadas`);
+console.log(`📋 Modo: ${modo === "curto" ? "CURTO (5 perguntas)" : "COMPLETO (20 perguntas)"}`);
+console.log(`❓ ${perguntas.length} perguntas × ${repeticoes} rep = ${totalRuns} chamadas`);
 console.log(`💰 Custo estimado: US$ ${custoUsd.toFixed(2)} ≈ R$ ${custoReais.toFixed(2)}`);
-console.log(`\nPressione Ctrl+C para cancelar ou aguarde 5 segundos...\n`);
-await new Promise((r) => setTimeout(r, 5000));
+console.log(`📊 Orçamento do mês: US$ ${gastoAtual.toFixed(2)} gasto de US$ ${orcamento.toFixed(2)} (restam US$ ${restante.toFixed(2)})\n`);
+
+const resposta = await perguntar("Continuar? [s/n] ");
+if (resposta !== "s" && resposta !== "sim") {
+  console.log("Cancelado.");
+  process.exit(0);
+}
+
+console.log();
+
+// ── Loop principal ────────────────────────────────────────────────────────────
 
 const resultados: ResultadoPergunta[] = [];
 let totalDolares = 0;
@@ -86,11 +163,21 @@ for (let rep = 1; rep <= repeticoes; rep++) {
       const posStr = posicao ? ` (pos. ${posicao})` : "";
       console.log(`   ${citado ? `✅ citado${posStr}` : "❌ não citado"} — R$ ${resumo.custo.reais.toFixed(2)}`);
       if (concorrentes.length > 0) console.log(`   concorrentes: ${concorrentes.join(", ")}`);
+
+      // Aviso se o custo está descontrolando (mais que 2× a estimativa)
+      if (totalDolares > custoUsd * 2) {
+        console.log(`\n⚠️  Custo real (US$ ${totalDolares.toFixed(2)}) está mais que 2× o estimado. Parando.\n`);
+        break;
+      }
     } catch (erro) {
       console.error(`   ❌ Erro: ${erro instanceof Error ? erro.message : erro}`);
     }
   }
+  // Sair do loop externo também se ultrapassou 2×
+  if (totalDolares > custoUsd * 2) break;
 }
+
+// ── Salvar e registrar gasto ──────────────────────────────────────────────────
 
 const nota = calcularNota(resultados);
 const citados = resultados.filter((r) => r.citado).length;
@@ -105,12 +192,14 @@ const diagnostico: Diagnostico = {
   cidade: negocio.cidade,
   categoria: negocio.categoria,
   status: "pronto",
+  modo,
   nota,
   resultados,
   criadoEm: new Date().toISOString(),
 };
 
 await salvarDiagnostico(diagnostico);
+await registrarGasto(totalDolares);
 
 console.log(`\n${"═".repeat(60)}`);
 console.log(`📊 RESULTADO: ${negocio.nome}`);

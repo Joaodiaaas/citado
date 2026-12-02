@@ -122,6 +122,20 @@ const CSS = `
   .r-evo { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 32px; text-align: center; margin-top: 20px; }
   .r-evo p { font-size: 17px; color: var(--muted); line-height: 1.6; }
 
+  /* ── Badge modo curto ── */
+  .r-badge-curto {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fff3cd; color: #856404;
+    font-size: 13px; font-weight: 600; border-radius: 999px;
+    padding: 4px 12px; white-space: nowrap;
+  }
+  .r-convite {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 22px; margin-top: 12px;
+  }
+  .r-convite-titulo { font-size: 15px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+  .r-convite-texto  { font-size: 15px; color: var(--muted); line-height: 1.6; }
+
   /* ── Aguardando ── */
   .r-aguardando {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -379,7 +393,12 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
         {/* ── Conteúdo principal ── */}
         <main className="r-main">
           <div className="r-topbar">
-            <span className="r-topbar-title">{abaLabel}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="r-topbar-title">{abaLabel}</span>
+              {d.modo === "curto" && (
+                <span className="r-badge-curto">⚡ Teste rápido · 5 perguntas</span>
+              )}
+            </div>
             <div className="r-topbar-meta">
               <div>{d.negocio}</div>
               <div>{data}</div>
@@ -482,10 +501,17 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
                   </div>
                 )}
 
-                <div className="r-evo">
-                  <span className="r-label">Evolução da nota</span>
-                  <p>Esta é a primeira medição.<br />Vamos medir de novo daqui a 7 dias para acompanhar a evolução.</p>
-                </div>
+                {!d.modo || d.modo === "completo" ? (
+                  <div className="r-evo">
+                    <span className="r-label">Evolução da nota</span>
+                    <p>Esta é a primeira medição.<br />Vamos medir de novo daqui a 7 dias para acompanhar a evolução.</p>
+                  </div>
+                ) : (
+                  <div className="r-convite">
+                    <div className="r-convite-titulo">Quer saber mais?</div>
+                    <p className="r-convite-texto">O relatório completo, com 15 perguntas, fontes e ações, é feito na conversa.</p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -506,7 +532,7 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
                   </div>
                 )}
 
-                {sites.length > 0 && (
+                {sites.length > 0 && d.modo !== "curto" && (
                   <div className="r-card">
                     <span className="r-label">De onde a IA tirou as informações</span>
                     {sites.map(([dom], i) => (
@@ -527,19 +553,26 @@ export default function RelatorioClient({ diagnostico: d }: { diagnostico: Diagn
             {aba === "melhorias" && aguardando && <AguardandoConteudo negocio={d.negocio} cidade={d.cidade} categoria={d.categoria} />}
             {aba === "melhorias" && !aguardando && (
               <div className="r-stack">
-                <div className="r-card">
-                  <span className="r-label">O que fazer esta semana</span>
-                  {ACOES.map((a, i) => (
-                    <div key={i} className="r-action-row">
-                      <div className="r-action-num">{i + 1}</div>
-                      <div>
-                        <div className="r-action-title">{a.titulo}</div>
-                        <div className="r-action-esforco">Esforço: {a.esforco}</div>
-                        <div className="r-action-detalhe">{a.detalhe}</div>
+                {d.modo === "curto" ? (
+                  <div className="r-convite">
+                    <div className="r-convite-titulo">Relatório completo disponível</div>
+                    <p className="r-convite-texto">O relatório completo, com 15 perguntas, fontes e ações, é feito na conversa.<br />Entre em contato para saber mais.</p>
+                  </div>
+                ) : (
+                  <div className="r-card">
+                    <span className="r-label">O que fazer esta semana</span>
+                    {ACOES.map((a, i) => (
+                      <div key={i} className="r-action-row">
+                        <div className="r-action-num">{i + 1}</div>
+                        <div>
+                          <div className="r-action-title">{a.titulo}</div>
+                          <div className="r-action-esforco">Esforço: {a.esforco}</div>
+                          <div className="r-action-detalhe">{a.detalhe}</div>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
                 <div style={{ textAlign: "center", paddingTop: 8 }}>
                   <button
                     onClick={() => { try { localStorage.removeItem("citado_token"); } catch { /* ok */ } window.location.href = "/"; }}

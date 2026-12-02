@@ -325,6 +325,21 @@ function servicosGenericos(c: string, ci: string): Pergunta[] {
 
 // ── Função principal ──────────────────────────────────────────────────────────
 
+// Versão curta: 5 perguntas-chave (uma de cada ângulo que mais importa).
+export function gerarPerguntasCurtas(negocio: Negocio): Pergunta[] {
+  const { categoria: c, cidade: ci } = negocio;
+  const catNorm = c.toLowerCase().trim();
+  const grupo = GRUPOS[GRUPO_DE[catNorm] ?? "outros"];
+
+  return [
+    { texto: `melhor ${c} em ${ci}`,                   categoria: "geral" },
+    { texto: `${c} recomendado em ${ci}`,               categoria: "geral" },
+    { texto: `${c} com bom custo-benefício em ${ci}`,   categoria: "preço" },
+    { texto: grupo.horario3(c, ci),                     categoria: "horário" },
+    { texto: `${c} no centro de ${ci}`,                 categoria: "bairro" },
+  ];
+}
+
 export function gerarPerguntas(negocio: Negocio): Pergunta[] {
   const { categoria: c, cidade: ci } = negocio;
   const catNorm = c.toLowerCase().trim();

@@ -15,7 +15,8 @@
     "pergunta": "tsx scripts/pergunta.ts",
     "checar": "tsc --noEmit",
     "diagnostico": "tsx scripts/diagnostico.ts",
-    "listar-pedidos": "tsx scripts/listar-pedidos.ts"
+    "listar-pedidos": "tsx scripts/listar-pedidos.ts",
+    "gasto": "tsx scripts/gasto.ts"
   },
   "dependencies": {
     "@types/react": "^19.3.3",
